@@ -39,7 +39,7 @@ impl<S: Storage> DynFilesystem for Filesystem<'_, S> {
         Filesystem::total_blocks(self)
     }
 
-    fn total_space(&self) -> usize {
+    fn total_space(&self) -> u64 {
         Filesystem::total_space(self)
     }
 
@@ -47,7 +47,7 @@ impl<S: Storage> DynFilesystem for Filesystem<'_, S> {
         Filesystem::available_blocks(self)
     }
 
-    fn available_space(&self) -> Result<usize> {
+    fn available_space(&self) -> Result<u64> {
         Filesystem::available_space(self)
     }
 
@@ -166,9 +166,9 @@ pub trait DynStorage {
     fn block_cycles(&self) -> isize;
     fn cache_size(&self) -> usize;
     fn lookahead_size(&self) -> usize;
-    fn read(&mut self, off: usize, buf: &mut [u8]) -> Result<usize>;
-    fn write(&mut self, off: usize, data: &[u8]) -> Result<usize>;
-    fn erase(&mut self, off: usize, len: usize) -> Result<usize>;
+    fn read(&mut self, off: u64, buf: &mut [u8]) -> Result<usize>;
+    fn write(&mut self, off: u64, data: &[u8]) -> Result<usize>;
+    fn erase(&mut self, off: u64, len: usize) -> Result<usize>;
     fn format(&mut self) -> Result<()>;
     fn is_mountable(&mut self) -> bool;
     fn mount_and_then_unit(&mut self, f: FilesystemCallback<'_>) -> Result<()>;
@@ -203,15 +203,15 @@ impl<S: Storage> DynStorage for S {
         S::LOOKAHEAD_SIZE::to_usize()
     }
 
-    fn read(&mut self, off: usize, buf: &mut [u8]) -> Result<usize> {
+    fn read(&mut self, off: u64, buf: &mut [u8]) -> Result<usize> {
         Storage::read(self, off, buf)
     }
 
-    fn write(&mut self, off: usize, data: &[u8]) -> Result<usize> {
+    fn write(&mut self, off: u64, data: &[u8]) -> Result<usize> {
         Storage::write(self, off, data)
     }
 
-    fn erase(&mut self, off: usize, len: usize) -> Result<usize> {
+    fn erase(&mut self, off: u64, len: usize) -> Result<usize> {
         Storage::erase(self, off, len)
     }
 

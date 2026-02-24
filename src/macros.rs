@@ -50,7 +50,8 @@ macro_rules! ram_storage {
             const BLOCK_COUNT: usize = $block_count;
             type LOOKAHEAD_SIZE = $lookahead_size;
 
-            fn read(&mut self, offset: usize, buf: &mut [u8]) -> $crate::io::Result<usize> {
+            fn read(&mut self, offset: u64, buf: &mut [u8]) -> $crate::io::Result<usize> {
+                let offset = usize::try_from(offset).map_err(|_| $crate::io::Error::INVALID)?;
                 let read_size: usize = Self::READ_SIZE;
                 debug_assert!(offset % read_size == 0);
                 debug_assert!(buf.len() % read_size == 0);
@@ -60,7 +61,8 @@ macro_rules! ram_storage {
                 Ok(buf.len())
             }
 
-            fn write(&mut self, offset: usize, data: &[u8]) -> $crate::io::Result<usize> {
+            fn write(&mut self, offset: u64, data: &[u8]) -> $crate::io::Result<usize> {
+                let offset = usize::try_from(offset).map_err(|_| $crate::io::Error::INVALID)?;
                 let write_size: usize = Self::WRITE_SIZE;
                 debug_assert!(offset % write_size == 0);
                 debug_assert!(data.len() % write_size == 0);
@@ -70,11 +72,13 @@ macro_rules! ram_storage {
                 Ok(data.len())
             }
 
-            fn erase(&mut self, offset: usize, len: usize) -> $crate::io::Result<usize> {
+            fn erase(&mut self, offset: u64, len: usize) -> $crate::io::Result<usize> {
+                let offset = usize::try_from(offset).map_err(|_| $crate::io::Error::INVALID)?;
+                let end = offset.checked_add(len).ok_or($crate::io::Error::INVALID)?;
                 let block_size: usize = Self::BLOCK_SIZE;
                 debug_assert!(offset % block_size == 0);
                 debug_assert!(len % block_size == 0);
-                for byte in self.backend.buf[offset..offset + len].iter_mut() {
+                for byte in self.backend.buf[offset..end].iter_mut() {
                     *byte = Self::ERASE_VALUE;
                 }
                 Ok(len)
@@ -174,7 +178,8 @@ macro_rules! const_ram_storage {
             const BLOCK_COUNT: usize = $block_count;
             type LOOKAHEAD_SIZE = $lookahead_size;
 
-            fn read(&mut self, offset: usize, buf: &mut [u8]) -> $crate::io::Result<usize> {
+            fn read(&mut self, offset: u64, buf: &mut [u8]) -> $crate::io::Result<usize> {
+                let offset = usize::try_from(offset).map_err(|_| $crate::io::Error::INVALID)?;
                 let read_size: usize = Self::READ_SIZE;
                 debug_assert!(offset % read_size == 0);
                 debug_assert!(buf.len() % read_size == 0);
@@ -184,7 +189,8 @@ macro_rules! const_ram_storage {
                 Ok(buf.len())
             }
 
-            fn write(&mut self, offset: usize, data: &[u8]) -> $crate::io::Result<usize> {
+            fn write(&mut self, offset: u64, data: &[u8]) -> $crate::io::Result<usize> {
+                let offset = usize::try_from(offset).map_err(|_| $crate::io::Error::INVALID)?;
                 let write_size: usize = Self::WRITE_SIZE;
                 debug_assert!(offset % write_size == 0);
                 debug_assert!(data.len() % write_size == 0);
@@ -194,11 +200,13 @@ macro_rules! const_ram_storage {
                 Ok(data.len())
             }
 
-            fn erase(&mut self, offset: usize, len: usize) -> $crate::io::Result<usize> {
+            fn erase(&mut self, offset: u64, len: usize) -> $crate::io::Result<usize> {
+                let offset = usize::try_from(offset).map_err(|_| $crate::io::Error::INVALID)?;
+                let end = offset.checked_add(len).ok_or($crate::io::Error::INVALID)?;
                 let block_size: usize = Self::BLOCK_SIZE;
                 debug_assert!(offset % block_size == 0);
                 debug_assert!(len % block_size == 0);
-                for byte in self.buf[offset..offset + len].iter_mut() {
+                for byte in self.buf[offset..end].iter_mut() {
                     *byte = Self::ERASE_VALUE;
                 }
                 Ok(len)

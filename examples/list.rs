@@ -22,9 +22,9 @@ fn main() {
     let metadata = file.metadata().expect("failed to query metadata");
 
     let expected_len = BLOCK_COUNT * BLOCK_SIZE;
-    let actual_len = usize::try_from(metadata.len()).unwrap();
+    let actual_len = metadata.len();
 
-    assert_eq!(actual_len % BLOCK_COUNT, 0);
+    assert_eq!(actual_len % BLOCK_COUNT as u64, 0);
 
     let mut s = FileStorage {
         file,
@@ -66,7 +66,7 @@ fn list(fs: &dyn DynFilesystem, path: &Path) {
 
 struct FileStorage {
     file: File,
-    len: usize,
+    len: u64,
 }
 
 impl Storage for FileStorage {
@@ -78,25 +78,25 @@ impl Storage for FileStorage {
     const BLOCK_SIZE: usize = BLOCK_SIZE;
     const BLOCK_COUNT: usize = BLOCK_COUNT;
 
-    fn read(&mut self, off: usize, buf: &mut [u8]) -> Result<usize> {
-        assert!(off + buf.len() < BLOCK_SIZE * BLOCK_COUNT);
+    fn read(&mut self, off: u64, buf: &mut [u8]) -> Result<usize> {
+        assert!(off + buf.len() as u64 <= (BLOCK_SIZE * BLOCK_COUNT) as u64);
         if off >= self.len {
             // blocks that are not in the file are assumed to be empty
             buf.iter_mut().for_each(|byte| *byte = 0);
             Ok(buf.len())
         } else {
             self.file
-                .seek(SeekFrom::Start(off.try_into().unwrap()))
+                .seek(SeekFrom::Start(off))
                 .map_err(|_| Error::IO)?;
             self.file.read(buf).map_err(|_| Error::IO)
         }
     }
 
-    fn write(&mut self, _off: usize, _data: &[u8]) -> Result<usize> {
+    fn write(&mut self, _off: u64, _data: &[u8]) -> Result<usize> {
         unimplemented!("read-only filesystem");
     }
 
-    fn erase(&mut self, _off: usize, _len: usize) -> Result<usize> {
+    fn erase(&mut self, _off: u64, _len: usize) -> Result<usize> {
         unimplemented!("read-only filesystem");
     }
 }
