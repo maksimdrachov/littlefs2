@@ -124,9 +124,9 @@ impl dyn DynFile + '_ {
 /// - [`DynFilesystem::read_dir_and_then`](#method.read_dir_and_then)
 pub trait DynFilesystem {
     fn total_blocks(&self) -> usize;
-    fn total_space(&self) -> usize;
+    fn total_space(&self) -> u64;
     fn available_blocks(&self) -> Result<usize>;
-    fn available_space(&self) -> Result<usize>;
+    fn available_space(&self) -> Result<u64>;
     fn remove(&self, path: &Path) -> Result<()>;
     fn remove_dir(&self, path: &Path) -> Result<()>;
     fn remove_dir_all(&self, path: &Path) -> Result<()>;

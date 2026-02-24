@@ -288,8 +288,8 @@ impl<Storage: driver::Storage> Filesystem<'_, Storage> {
     }
 
     /// Total number of bytes in the filesystem
-    pub fn total_space(&self) -> usize {
-        Storage::BLOCK_COUNT * Storage::BLOCK_SIZE
+    pub fn total_space(&self) -> u64 {
+        Storage::BLOCK_COUNT as u64 * Storage::BLOCK_SIZE as u64
     }
 
     /// Available number of unused blocks in the filesystem
@@ -312,9 +312,9 @@ impl<Storage: driver::Storage> Filesystem<'_, Storage> {
     /// This is a lower bound, more may be available. First, more blocks may be available as
     /// explained in [`available_blocks`](struct.Filesystem.html#method.available_blocks).
     /// Second, files may be inlined.
-    pub fn available_space(&self) -> Result<usize> {
+    pub fn available_space(&self) -> Result<u64> {
         self.available_blocks()
-            .map(|blocks| blocks * Storage::BLOCK_SIZE)
+            .map(|blocks| blocks as u64 * Storage::BLOCK_SIZE as u64)
     }
 
     /// Remove a file or directory.
@@ -537,7 +537,7 @@ impl<Storage: driver::Storage> Filesystem<'_, Storage> {
         let storage = unsafe { &mut *((*c).context as *mut Storage) };
         debug_assert!(!c.is_null());
         let block_size = unsafe { c.read().block_size };
-        let off = (block * block_size + off) as usize;
+        let off = u64::from(block) * u64::from(block_size) + u64::from(off);
         let buf: &mut [u8] = unsafe { slice::from_raw_parts_mut(buffer as *mut u8, size as usize) };
 
         error_code_from(storage.read(off, buf))
@@ -556,8 +556,8 @@ impl<Storage: driver::Storage> Filesystem<'_, Storage> {
         let storage = unsafe { &mut *((*c).context as *mut Storage) };
         debug_assert!(!c.is_null());
         // let block_size = unsafe { c.read().block_size };
-        let block_size = Storage::BLOCK_SIZE as u32;
-        let off = (block * block_size + off) as usize;
+        let block_size = Storage::BLOCK_SIZE as u64;
+        let off = u64::from(block) * block_size + u64::from(off);
         let buf: &[u8] = unsafe { slice::from_raw_parts(buffer as *const u8, size as usize) };
 
         error_code_from(storage.write(off, buf))
@@ -568,7 +568,7 @@ impl<Storage: driver::Storage> Filesystem<'_, Storage> {
     extern "C" fn lfs_config_erase(c: *const ll::lfs_config, block: ll::lfs_block_t) -> c_int {
         // println!("in lfs_config_erase");
         let storage = unsafe { &mut *((*c).context as *mut Storage) };
-        let off = block as usize * Storage::BLOCK_SIZE;
+        let off = u64::from(block) * Storage::BLOCK_SIZE as u64;
 
         error_code_from(storage.erase(off, Storage::BLOCK_SIZE))
     }
